@@ -1,0 +1,567 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <title>Painel Facção</title>
+    <meta name="theme-color" content="#00ffaa">
+    <meta name="application-name" content="Painel">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.svg">
+    <link rel="stylesheet" href="style.css?v=4.0">
+</head>
+<body>
+
+<header>
+    <div class="header-top">
+        <h1>Painel</h1>
+        <div class="header-controls">
+            <button id="theme-toggle" class="theme-btn" title="Alternar Tema">
+                <span class="icon-sun">☀️</span>
+                <span class="icon-moon" style="display:none;">🌙</span>
+            </button>
+            <div id="btn-admin-secret" class="system-status" onclick="app.toggleAdmin()" title="Acesso Admin">
+                <span class="status-dot"></span> SYS ONLINE
+            </div>
+        </div>
+    </div>
+
+    <nav class="nav-tabs" id="nav-menu">
+        <button class="nav-btn active" onclick="app.switchTab('vendas', event)">⬡ Registrar</button>
+        <button class="nav-btn" onclick="app.switchTab('acoes', event)">⬡ Ações</button>
+        <button class="nav-btn" onclick="app.switchTab('regras', event)">⬡ Regras</button>
+        <button class="nav-btn" onclick="app.switchTab('divulgacao', event)">⬡ Divulg.</button>
+        
+        <button class="nav-btn" id="btn-tab-financeiro" onclick="app.switchTab('financeiro', event)" style="display: none;">⬡ Financeiro</button>
+        <button class="nav-btn" id="btn-tab-estatisticas" onclick="app.switchTab('estatisticas', event)" style="display: none;">⬡ Estatísticas</button>
+        <button class="nav-btn" id="btn-tab-admin" onclick="app.switchTab('admin-panel', event)" style="display: none;">⚙️ Admin</button>
+    </nav>
+</header>
+
+<div id="vendas" class="section active">
+    <div class="row">
+        <div class="col">
+            <div class="card">
+                <h2>Registrar Venda</h2>
+
+                <div class="row" id="area-vendedor-info">
+                    <div class="col form-group">
+                        <label>Vendedor / Responsavel</label>
+                        <input type="text" id="venda-vendedor" placeholder="Passaporte ou nome..." autocomplete="off">
+                        <div id="seller-action-list" class="participant-suggestion-list mt-15"></div>
+                        <p id="seller-empty" class="rules-helper-text" style="display:none;">Nenhum nome encontrado.</p>
+                    </div>
+                    <div class="col form-group">
+                        <label>Faccao Compradora</label>
+                        <input type="text" id="venda-faccao" placeholder="Nome / Faccao..." autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col form-group"><label>Data</label><input type="date" id="venda-data"></div>
+                    <div class="col form-group"><label>Horario</label><input type="time" id="venda-hora"></div>
+                </div>
+
+                <hr class="separator">
+
+                <div class="form-group" id="area-tabela-preco">
+                    <label>Tabela de Preco</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="preco-tipo" value="min" onchange="app.updateGlobalPriceType('min')">
+                            <div class="radio-label">Parceria (Minimo)</div>
+                        </label>
+                        <label>
+                            <input type="radio" name="preco-tipo" value="max" onchange="app.updateGlobalPriceType('max')" checked>
+                            <div class="radio-label">Pista (Maximo)</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Selecione o Armamento</label>
+                    <div id="sales-catalog" class="catalog-container"></div>
+                </div>
+
+                <div id="price-controls" class="hidden-controls">
+                    <div class="row">
+                        <div class="col form-group"><label>Valor Unit. (R$)</label><input type="number" id="venda-preco" placeholder="0" readonly></div>
+                        <div class="col form-group">
+                            <label>Qtd.</label>
+                            <div class="qty-selector">
+                                <button class="btn-qty" onclick="app.adjustSalesQtd(-1)">-</button>
+                                <input type="number" id="venda-qtd" value="1" min="1" onchange="app.validateInput(this)">
+                                <button class="btn-qty" onclick="app.adjustSalesQtd(1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline" id="btn-add-cart" onclick="app.addToCart()">+ Adicionar ao Carrinho</button>
+                </div>
+                <div id="select-msg" class="text-center text-muted italic mt-15" style="font-family:'Share Tech Mono',monospace;font-size:0.8rem;letter-spacing:1px;">Selecione uma arma acima...</div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card card-cart" id="area-carrinho">
+                <div class="cart-header">
+                    <h2 style="margin-bottom:0;">Carrinho</h2>
+                    <button class="btn-clear" onclick="app.clearCart()">Limpar</button>
+                </div>
+
+                <div id="cart-items" class="cart-body"><p class="empty-msg">Carrinho vazio</p></div>
+                <div id="cart-summary-area"></div>
+
+                <button class="btn btn-primary mt-10 btn-glow" onclick="app.sendSaleWebhook()">Finalizar e Registrar</button>
+
+                <div class="mt-30 border-top pt-20" id="area-producao">
+                    <button class="btn btn-secondary btn-glow" onclick="app.calculateCartProduction()">Calcular Materiais</button>
+
+                    <div id="cart-production-area" class="production-summary-box hidden mt-20">
+                        <div class="prod-box-header">
+                            <h3 class="summary-title-styled">Resumo de Materiais</h3>
+                            <button class="btn-close-box" onclick="app.closeProduction()">x</button>
+                        </div>
+                        <div id="mats-list-display" class="tags-container mb-15"></div>
+                        <div class="weight-summary-box">
+                            <div>Peso Materiais: <b id="total-mat-weight-display">0 kg</b></div>
+                            <div>Peso Produtos: <b id="total-prod-weight-display">0 kg</b></div>
+                        </div>
+                        <h4 style="font-family:'Share Tech Mono',monospace;font-size:0.7rem;color:var(--text-dim);text-align:center;margin:14px 0 10px;letter-spacing:2px;text-transform:uppercase;">Materiais por Item</h4>
+                        <div id="sales-production-details" class="flex-column gap-10"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="acoes" class="section">
+    <div class="card">
+        <h2>Registro de Ação</h2>
+
+        <div class="form-group">
+            <label>Buscar Ação</label>
+            <input type="text" id="acao-search" placeholder="Digite o nome da ação..." autocomplete="off">
+        </div>
+
+        <div class="action-picker-wrap">
+            <div class="rules-headline-row">
+                <h3>Resultados</h3>
+                <button id="acao-show-all" class="btn-mini-ghost" type="button" onclick="app.toggleShowAllActions()">Mostrar todas</button>
+            </div>
+            <p id="acao-helper" class="rules-helper-text">// Digite para filtrar ou abra a lista completa.</p>
+            <div id="acao-action-list" class="rule-action-list"></div>
+            <p id="acao-empty" class="empty-msg" style="display:none;">Nenhuma ação encontrada.</p>
+        </div>
+
+        <div class="action-picker-wrap">
+            <div class="rules-headline-row">
+                <h3>Ação Selecionada</h3>
+                <span class="rules-headline-sub">Clique em uma ação para preencher.</span>
+            </div>
+            <div id="acao-selected-display" class="selected-action-display">— Nenhuma ação selecionada —</div>
+        </div>
+
+        <select id="acao-tipo" class="hidden">
+            <option value="" disabled selected>Selecione a ação...</option>
+        </select>
+
+        <div class="form-group">
+            <label>Resultado</label>
+            <div class="radio-group">
+                <label><input type="radio" name="resultado" value="Vitória"><div class="radio-label label-win">▲ Vitória</div></label>
+                <label><input type="radio" name="resultado" value="Derrota"><div class="radio-label label-loss">▼ Derrota</div></label>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col form-group">
+                <label>Data</label>
+                <input type="date" id="acao-data">
+            </div>
+            <div class="col form-group">
+                <label>Horário</label>
+                <input type="time" id="acao-hora">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Participantes</label>
+            <input type="text" id="novo-participante" placeholder="Passaporte ou nome..." autocomplete="off" onkeypress="app.handleEnterParticipant(event)">
+            <div id="participant-action-list" class="participant-suggestion-list mt-15"></div>
+            <p id="participant-empty" class="rules-helper-text" style="display:none;">Nenhum encontrado. Use a opção abaixo.</p>
+            <button class="btn btn-secondary mt-15" type="button" onclick="app.addParticipant()">+ Adicionar Manualmente</button>
+            <div id="lista-participantes" class="participants-list"></div>
+        </div>
+
+        <button class="btn btn-primary" onclick="app.sendActionWebhook()">
+            ✓ Enviar Registro
+        </button>
+    </div>
+</div>
+
+<div id="regras" class="section">
+    <div class="card max-w-600 mx-auto" style="margin-bottom:25px;">
+        <h2>Consultar Regras</h2>
+        <p style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-dim);text-align:center;margin-bottom:22px;letter-spacing:1px;">// Perímetro, limites e cartões de acesso por ação</p>
+
+        <div class="rules-toolbar">
+            <div class="form-group mb-15">
+                <label>Busca Rápida</label>
+                <input type="text" id="regras-search" placeholder="Nome da ação..." autocomplete="off">
+            </div>
+            <div class="form-group mb-15">
+                <label>Escolha Direta</label>
+                <select id="regras-acao-tipo">
+                    <option value="" disabled selected>Escolha uma ação...</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="rules-favorites-wrap">
+            <div class="rules-headline-row">
+                <h3>⭐ Favoritos</h3>
+                <span class="rules-headline-sub">Ações salvas para acesso rápido.</span>
+            </div>
+            <div id="regras-favorites" class="favorite-chip-list"></div>
+        </div>
+
+        <div class="rules-favorites-wrap">
+            <div class="rules-headline-row">
+                <h3>◷ Recentes</h3>
+                <span class="rules-headline-sub">Consultas recentes.</span>
+            </div>
+            <div id="regras-recent" class="favorite-chip-list"></div>
+        </div>
+
+        <div class="rules-results-wrap">
+            <div class="rules-headline-row">
+                <h3>Resultados</h3>
+                <button id="regras-show-all" class="btn-mini-ghost" type="button" onclick="app.toggleShowAllRules()">Mostrar todas</button>
+            </div>
+            <p id="regras-helper" class="rules-helper-text">// Digite para buscar ou use os favoritos e recentes.</p>
+            <div id="regras-action-list" class="rule-action-list"></div>
+            <p id="regras-empty" class="empty-msg" style="display:none;">Nenhuma ação encontrada.</p>
+        </div>
+
+        <div id="acao-info-regras" class="hidden"></div>
+    </div>
+</div>
+
+<div id="divulgacao" class="section">
+    <div class="card max-w-600 mx-auto">
+        <h2>Central de Anúncios</h2>
+        <p style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-dim);margin-bottom:22px;letter-spacing:1px;">// Clique no card para copiar o texto</p>
+        
+        <!-- Os anúncios serão injetados dinamicamente aqui -->
+        <div id="ads-list-public" style="display:flex; flex-direction:column; gap:15px;">
+            <p class="empty-msg">Carregando anúncios...</p>
+        </div>
+    </div>
+</div>
+
+<div id="financeiro" class="section">
+    <div class="fin-summary-row" id="fin-summary-row">
+        <div class="fin-stat-card fin-stat-entrada">
+            <div class="fin-stat-label">Total Entradas</div>
+            <div class="fin-stat-value" id="fin-total-entrada">R$ 0</div>
+        </div>
+        <div class="fin-stat-card fin-stat-saida">
+            <div class="fin-stat-label">Total Saídas</div>
+            <div class="fin-stat-value" id="fin-total-saida">R$ 0</div>
+        </div>
+        <div class="fin-stat-card fin-stat-saldo">
+            <div class="fin-stat-label">Saldo Líquido</div>
+            <div class="fin-stat-value" id="fin-saldo">R$ 0</div>
+        </div>
+    </div>
+
+    <div class="row" style="align-items:flex-start;">
+        <div class="col">
+            <div class="card">
+                <h2>Nova Transação</h2>
+
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="fin-tipo" value="entrada" checked onchange="fin.setTipo('entrada')">
+                            <div class="radio-label label-win">▲ Entrada</div>
+                        </label>
+                        <label>
+                            <input type="radio" name="fin-tipo" value="saida" onchange="fin.setTipo('saida')">
+                            <div class="radio-label label-loss">▼ Saída</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Descrição</label>
+                    <input type="text" id="fin-descricao" placeholder="Ex: Venda de armamentos, Compra de materiais...">
+                </div>
+
+                <div class="row">
+                    <div class="col form-group">
+                        <label>Valor (R$)</label>
+                        <input type="number" id="fin-valor" placeholder="0" min="0">
+                    </div>
+                    <div class="col form-group">
+                        <label>Categoria</label>
+                        <select id="fin-categoria">
+                            <option value="Vendas">Vendas</option>
+                            <option value="Producao">Produção</option>
+                            <option value="Operacional">Operacional</option>
+                            <option value="Investimento">Investimento</option>
+                            <option value="Impostos">Impostos/Taxas</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col form-group">
+                        <label>Data</label>
+                        <input type="date" id="fin-data">
+                    </div>
+                    <div class="col form-group">
+                        <label>Responsável</label>
+                        <input type="text" id="fin-responsavel" placeholder="Nome...">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Observação <span style="color:var(--text-dim);font-size:0.8rem;">(opcional)</span></label>
+                    <input type="text" id="fin-obs" placeholder="Detalhes adicionais...">
+                </div>
+
+                <button class="btn btn-primary btn-glow" onclick="fin.addTransacao()">+ Registrar Transação</button>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h2 style="margin:0;">Histórico</h2>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <select id="fin-filtro-tipo" onchange="fin.renderHistorico()" style="font-size:0.78rem;padding:6px 10px;">
+                            <option value="todos">Todos</option>
+                            <option value="entrada">Entradas</option>
+                            <option value="saida">Saídas</option>
+                        </select>
+                        <button class="btn-clear" onclick="fin.clearAll()" title="Limpar histórico">Limpar</button>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:12px;">
+                    <input type="text" id="fin-search" placeholder="Buscar transação..." oninput="fin.renderHistorico()">
+                </div>
+
+                <div id="fin-historico-list" style="display:flex;flex-direction:column;gap:8px;max-height:480px;overflow-y:auto;padding-right:4px;">
+                    <p class="empty-msg">Nenhuma transação registrada.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="estatisticas" class="section">
+    <div class="card max-w-600 mx-auto">
+        <h2>Estatísticas de Vendas</h2>
+        <p class="text-sub mb-20">Desempenho de vendas da facção baseado nos registros do sistema.</p>
+        
+        <div class="row mb-15">
+            <div class="col form-group">
+                <label>Data Inicial</label>
+                <input type="date" id="stat-start" onchange="app.renderAdminStats()">
+            </div>
+            <div class="col form-group">
+                <label>Data Final</label>
+                <input type="date" id="stat-end" onchange="app.renderAdminStats()">
+            </div>
+        </div>
+        
+        <div id="admin-stats-list" style="display:flex; flex-direction:column; gap:8px; max-height:450px; overflow-y:auto; padding-right:5px;">
+            <p class="empty-msg">Nenhuma venda registrada neste período.</p>
+        </div>
+    </div>
+</div>
+
+<div id="admin-panel" class="section">
+    <div class="card max-w-600 mx-auto">
+        <div class="card-header" style="border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:22px;">
+            <h2>Painel de Configurações</h2>
+        </div>
+
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Personalização do Site</h3>
+        <div class="row">
+            <div class="col form-group">
+                <label>Nome do Site / Facção</label>
+                <input type="text" id="admin-site-name" placeholder="Ex: Nome da sua Facção..." oninput="app.saveSiteName(this.value)">
+            </div>
+            <div class="col form-group">
+                <label>Nome Padrão</label>
+                <input type="text" id="admin-default-user" placeholder="Seu nome..." oninput="app.saveDefaultUser(this.value)">
+            </div>
+        </div>
+
+        <hr class="separator">
+
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Cores do Sistema</h3>
+        <div class="row">
+            <div class="col form-group">
+                <label>Cor Principal (Botões)</label>
+                <input type="color" id="color-primary" oninput="app.updateCustomColor('--primary', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+            <div class="col form-group">
+                <label>Fundo da Página</label>
+                <input type="color" id="color-bg-main" oninput="app.updateCustomColor('--bg-main', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+            <div class="col form-group">
+                <label>Fundo dos Cards</label>
+                <input type="color" id="color-bg-card" oninput="app.updateCustomColor('--bg-card', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col form-group">
+                <label>Texto Principal</label>
+                <input type="color" id="color-text-main" oninput="app.updateCustomColor('--text-main', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+            <div class="col form-group">
+                <label>Texto Secundário</label>
+                <input type="color" id="color-text-muted" oninput="app.updateCustomColor('--text-muted', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+        </div>
+        <div class="row">
+            <div class="col form-group">
+                <label>Sucesso (Positivos)</label>
+                <input type="color" id="color-success" oninput="app.updateCustomColor('--success', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+            <div class="col form-group">
+                <label>Perigo (Negativos)</label>
+                <input type="color" id="color-danger" oninput="app.updateCustomColor('--danger', this.value)" style="height:42px;width:100%;padding:2px;cursor:pointer;">
+            </div>
+        </div>
+        <button class="btn btn-secondary mt-10" onclick="app.resetAllColors()">Restaurar Todas as Cores</button>
+
+        <hr class="separator">
+        
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Gerenciador de Participantes</h3>
+        <p class="text-sub mb-10">Membros cadastrados aqui aparecerão nas buscas automáticas de ações e vendas.</p>
+        
+        <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 20px;">
+            <div class="row">
+                <div class="col form-group">
+                    <label>Passaporte / ID</label>
+                    <input type="text" id="admin-part-id" placeholder="Ex: 123">
+                </div>
+                <div class="col form-group">
+                    <label>Nome do Integrante</label>
+                    <input type="text" id="admin-part-nome" placeholder="Ex: João da Silva">
+                </div>
+            </div>
+            <button class="btn btn-primary" style="font-size:0.85rem; padding:10px;" onclick="app.saveParticipantForm()">+ Salvar / Atualizar Integrante</button>
+        </div>
+
+        <label>// Integrantes Salvos</label>
+        <div id="admin-participants-list" style="display:flex; flex-direction:column; gap:8px; max-height:250px; overflow-y:auto; padding-right:5px; margin-bottom: 20px;"></div>
+
+<hr class="separator">
+        
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Gerenciador de Anúncios</h3>
+        <p class="text-sub mb-10">Crie múltiplos textos de divulgação. Eles aparecerão na aba "Divulg." para todos.</p>
+        
+        <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 20px;">
+            <div class="form-group">
+                <label>Texto do Anúncio</label>
+                <textarea id="admin-ad-text" rows="4" placeholder="Digite o texto aqui..." style="width: 100%; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; font-family: inherit; font-size: 0.9rem; resize: vertical;"></textarea>
+            </div>
+            <button class="btn btn-primary" style="font-size:0.85rem; padding:10px;" onclick="app.saveAdForm()">+ Salvar Anúncio</button>
+        </div>
+
+        <label>// Anúncios Salvos</label>
+        <div id="admin-ads-list" style="display:flex; flex-direction:column; gap:8px; max-height:250px; overflow-y:auto; padding-right:5px; margin-bottom: 20px;"></div>
+
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Webhooks do Discord</h3>
+        <p class="text-sub mb-10">Mantenha esses links seguros. Apenas acessíveis por aqui.</p>
+        <div class="form-group">
+            <label>Webhook de Vendas</label>
+            <input type="text" id="admin-webhook-vendas" placeholder="Link do webhook..." oninput="app.saveAdminConfig()">
+        </div>
+        <div class="form-group">
+            <label>Webhook de Ações</label>
+            <input type="text" id="admin-webhook-acoes" placeholder="Link do webhook..." oninput="app.saveAdminConfig()">
+        </div>
+        <div class="form-group">
+            <label>Webhook do Financeiro</label>
+            <input type="text" id="admin-webhook-fin" placeholder="Link do webhook..." oninput="app.saveAdminConfig()">
+        </div>
+
+        <hr class="separator">
+
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Gerenciador do Catálogo</h3>
+        
+        <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 20px;">
+            <h4 id="form-produto-titulo" style="font-size:0.9rem; margin-bottom:12px; color:var(--primary);">+ Adicionar Novo Produto</h4>
+            <input type="hidden" id="prod-id">
+            
+            <div class="row">
+                <div class="col form-group"><label>Nome da Arma</label><input type="text" id="prod-nome" placeholder="Ex: G36C (Fuzil)"></div>
+                <div class="col form-group">
+                    <label>Categoria</label>
+                    <select id="prod-categoria">
+                        <option value="Pistolas">Pistolas</option>
+                        <option value="Submetralhadoras">Submetralhadoras</option>
+                        <option value="Fuzis">Fuzis</option>
+                        <option value="Escopetas">Escopetas</option>
+                        <option value="Outros">Outros</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col form-group"><label>Preço Parceria (Mín)</label><input type="number" id="prod-precomin" placeholder="0"></div>
+                <div class="col form-group"><label>Preço Pista (Máx)</label><input type="number" id="prod-precomax" placeholder="0"></div>
+            </div>
+
+            <div class="row">
+                <div class="col form-group"><label>Custo Prod. (R$)</label><input type="number" id="prod-custo" placeholder="0"></div>
+                <div class="col form-group"><label>Peso (kg)</label><input type="number" id="prod-peso" step="0.01" placeholder="0.0"></div>
+            </div>
+
+            <label style="margin-top:5px; display:block;">Receita de Materiais (Qtd.)</label>
+            <div class="row" style="gap: 5px; margin-bottom: 15px;">
+                <div class="col"><input type="number" id="prod-mat0" placeholder="Alumínio" style="padding:8px; font-size:0.85rem;"></div>
+                <div class="col"><input type="number" id="prod-mat1" placeholder="Cobre" style="padding:8px; font-size:0.85rem;"></div>
+                <div class="col"><input type="number" id="prod-mat2" placeholder="Materiais" style="padding:8px; font-size:0.85rem;"></div>
+                <div class="col"><input type="number" id="prod-mat3" placeholder="Projeto" style="padding:8px; font-size:0.85rem;"></div>
+            </div>
+
+            <div style="display:flex; gap:10px;">
+                <button class="btn btn-primary" onclick="app.saveProductForm()" style="font-size:0.85rem; padding:10px;">Salvar Produto</button>
+                <button class="btn btn-secondary" onclick="app.clearProductForm()" style="font-size:0.85rem; padding:10px; width:auto;">Cancelar</button>
+            </div>
+        </div>
+
+        <label>// Lista de Itens Cadastrados</label>
+        <div id="admin-products-list" style="display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; margin-bottom:20px; padding-right:5px;"></div>
+
+        <hr class="separator">
+
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:0.78rem;color:var(--text-muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;">// Reset Global</h3>
+        <button class="btn btn-outline" style="border-color:var(--danger);color:var(--danger);" onclick="app.hardReset()">
+            Zerar Todo o Sistema
+        </button>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="actions-data.js?v=2.0"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script src="script.js?v=5.1"></script>
+</body>
+</html>

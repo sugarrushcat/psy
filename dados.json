@@ -1,0 +1,104 @@
+{
+  "catalogo": {
+    "fn_five_seven": {
+      "name": "Fn Five Seven (PT)",
+      "category": "Pistolas",
+      "price": { "min": 55000, "max": 65000 },
+      "weight": 1.5,
+      "cost": 10000,
+      "recipe": [10, 10, 10, 10]
+    },
+    "hk_p7m10": {
+      "name": "HK P7M10 (Fajuta)",
+      "category": "Pistolas",
+      "price": { "min": 25000, "max": 30000 },
+      "weight": 1.0,
+      "cost": 5000,
+      "recipe": [10, 10, 10, 10]
+    },
+    "tec_9": {
+      "name": "Tec-9 (Sub)",
+      "category": "Submetralhadoras",
+      "price": { "min": 90000, "max": 110000 },
+      "weight": 1.75,
+      "cost": 30000,
+      "recipe": [20, 20, 20, 20]
+    },
+    "uzi": {
+      "name": "Uzi (Sub)",
+      "category": "Submetralhadoras",
+      "price": { "min": 120000, "max": 140000 },
+      "weight": 1.25,
+      "cost": 40000,
+      "recipe": [20, 20, 20, 20]
+    },
+    "mtar_21": {
+      "name": "Mtar-21 (Sub)",
+      "category": "Submetralhadoras",
+      "price": { "min": 150000, "max": 170000 },
+      "weight": 5.0,
+      "cost": 50000,
+      "recipe": [20, 20, 20, 20]
+    },
+    "ak_74": {
+      "name": "Ak-74 (Fuzil)",
+      "category": "Fuzis",
+      "price": { "min": 240000, "max": 260000 },
+      "weight": 8.0,
+      "cost": 35000,
+      "recipe": [25, 25, 25, 25]
+    },
+    "g36c": {
+      "name": "G36C (Fuzil)",
+      "category": "Fuzis",
+      "price": { "min": 260000, "max": 280000 },
+      "weight": 8.0,
+      "cost": 30000,
+      "recipe": [25, 25, 25, 25]
+    },
+    "ak_compact": {
+      "name": "Ak Compact (Fuzil)",
+      "category": "Fuzis",
+      "price": { "min": 190000, "max": 210000 },
+      "weight": 2.25,
+      "cost": 40000,
+      "recipe": [25, 25, 25, 25]
+    },
+    "mossberg": {
+      "name": "Mossberg 590",
+      "category": "Escopetas",
+      "price": { "min": 260000, "max": 280000 },
+      "weight": 6.0,
+      "cost": 35000,
+      "recipe": [25, 25, 25, 25]
+    }
+  },
+  "participantes": [
+    { "passaporte": "129", "nome": "Oda Arasaka" },
+    { "passaporte": "220", "nome": "Thalia Duice Maeda Hall Quissanga" },
+    { "passaporte": "126", "nome": "Marck Khalid" },
+    { "passaporte": "492", "nome": "Matteo Kuro" },
+    { "passaporte": "814", "nome": "Robb Stark" },
+    { "passaporte": "29", "nome": "Diana Duice" },
+    { "passaporte": "277", "nome": "Nyriel Kuro" },
+    { "passaporte": "119", "nome": "PerolesxCoyote ElComedor" },
+    { "passaporte": "102", "nome": "Boris Duice" },
+    { "passaporte": "911", "nome": "Morgana Duice" },
+    { "passaporte": "467", "nome": "Theodore Seville" },
+    { "passaporte": "641", "nome": "Zak KataErva" },
+    { "passaporte": "640", "nome": "Sota KataErva" },
+    { "passaporte": "385", "nome": "Rafik Castellani" },
+    { "passaporte": "317", "nome": "Bruna Castellani" },
+    { "passaporte": "295", "nome": "Beatriz Coff LeBlanc" },
+    { "passaporte": "730", "nome": "Lavinia Hastings Montibeller Silverhand" },
+    { "passaporte": "270", "nome": "Becky MavenTwo" },
+    { "passaporte": "190", "nome": "Aline Hoffman" },
+    { "passaporte": "138", "nome": "Polly Bocket" },
+    { "passaporte": "397", "nome": "Nero Khalid" },
+    { "passaporte": "485", "nome": "Moura Duice" },
+    { "passaporte": "383", "nome": "Nicolly Blanck" },
+    { "passaporte": "196", "nome": "Luan Zucci" },
+    { "passaporte": "368", "nome": "Yummi Duice" },
+    { "passaporte": "539", "nome": "Liz AmaetraiDuice" }
+  ]
+}
